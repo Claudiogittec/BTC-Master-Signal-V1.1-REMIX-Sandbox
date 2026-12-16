@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Segurança
+    url: https://github.com/Claudiogittec/BTC-Master-Signal-V1.1-REMIX-Sandbox/security/advisories
+    about: Reporte vulnerabilidades ou credenciais expostas de forma privada.

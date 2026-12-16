@@ -1,0 +1,12 @@
+# TradingView / exports
+*.pine.backup
+*.pine.old
+*.csv
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*~

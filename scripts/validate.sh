@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$repo_root"
+
+fail=0
+
+check_file() {
+    local file="$1"
+    if [[ ! -f "$file" ]]; then
+        printf 'ERROR: missing required file: %s\n' "$file"
+        fail=1
+    fi
+}
+
+check_file "BTC_Master_Signal_V1.1_REMIX.pine"
+check_file "README.md"
+check_file "CONTRIBUTING.md"
+check_file "LICENSE"
+
+if [[ -f BTC_Master_Signal_V1.1_REMIX.pine ]]; then
+    first_line="$(head -n 1 BTC_Master_Signal_V1.1_REMIX.pine)"
+    if [[ "$first_line" != "//@version=6" ]]; then
+        printf 'ERROR: BTC_Master_Signal_V1.1_REMIX.pine must start with //@version=6\n'
+        fail=1
+    fi
+
+    if grep -nE '(bot[[:space:]_:=-]*[0-9]{5,}:[A-Za-z0-9_-]{20,}|(api[_-]?key|secret|token)[[:space:]_:=-]*[A-Za-z0-9+/=_-]{16,})' BTC_Master_Signal_V1.1_REMIX.pine; then
+        printf 'ERROR: possible secret found in Pine source\n'
+        fail=1
+    fi
+
+    if grep -n $'\t' BTC_Master_Signal_V1.1_REMIX.pine; then
+        printf 'ERROR: tabs found in Pine source; use spaces\n'
+        fail=1
+    fi
+fi
+
+if (( fail == 0)); then
+    printf 'Validation passed: repository structure and basic source checks.\n'
+else
+    exit 1
+fi

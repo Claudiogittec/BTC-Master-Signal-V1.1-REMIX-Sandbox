@@ -1,0 +1,39 @@
+name: Bug report
+description: Reporte um comportamento incorreto do indicador
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Descrição
+      description: Explique o comportamento observado.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Ambiente
+      description: Ativo, exchange, timeframe e intervalo observado.
+      placeholder: "BTCUSD, BINANCE, 1D, 2024-01-01 a 2024-06-30"
+    validations:
+      required: true
+  - type: textarea
+    id: settings
+    attributes:
+      label: Configurações
+      description: Liste todos os parâmetros alterados.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Resultado esperado
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Resultado observado
+    validations:
+      required: true

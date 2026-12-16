@@ -1,0 +1,26 @@
+name: Feature request
+description: Sugira uma melhoria para o indicador
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problema ou necessidade
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposta
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impacto
+      description: Efeitos em cálculos, parâmetros, painel ou alertas.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternativas consideradas
