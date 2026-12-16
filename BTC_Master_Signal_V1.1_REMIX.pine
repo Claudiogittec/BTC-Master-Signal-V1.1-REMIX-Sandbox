@@ -271,16 +271,16 @@ if mostrarPainel and barstate.islast
     corHist = histTF > 0 ? corVerde : histTF < 0 ? corVermelho : corSecundaria
 
     // Cabeçalho
-    table.merge_cells(painel, 0, 0, 1, 0)
     table.cell(painel, 0, 0, "BTC MASTER SIGNAL   /   V1.1 REMIX",
          text_color=corCiano, bgcolor=corFundo, text_size=getTextSize(),
          text_halign=text.align_left)
+    table.cell(painel, 1, 0, "", bgcolor=corFundo)
 
     // Ciclo e DCA
-    table.merge_cells(painel, 0, 1, 1, 1)
     table.cell(painel, 0, 1, "01  ·  CICLO & DCA",
          text_color=corCiano, bgcolor=corSecao, text_size=size.tiny,
          text_halign=text.align_left)
+    table.cell(painel, 1, 1, "", bgcolor=corSecao)
     table.cell(painel, 0, 2, "Zona", text_color=corSecundaria,
          bgcolor=corCard, text_size=getTextSize(), text_halign=text.align_left)
     table.cell(painel, 1, 2, zonaNome, text_color=corTexto,
@@ -295,10 +295,10 @@ if mostrarPainel and barstate.islast
          bgcolor=corCard, text_size=getTextSize(), text_halign=text.align_right)
 
     // Regime e decisão
-    table.merge_cells(painel, 0, 5, 1, 5)
     table.cell(painel, 0, 5, "02  ·  REGIME & DECISÃO",
          text_color=corCiano, bgcolor=corSecao, text_size=size.tiny,
          text_halign=text.align_left)
+    table.cell(painel, 1, 5, "", bgcolor=corSecao)
     table.cell(painel, 0, 6, "Regime", text_color=corSecundaria,
          bgcolor=corCard, text_size=getTextSize(), text_halign=text.align_left)
     table.cell(painel, 1, 6, textoRegime, text_color=corRegime,
@@ -317,10 +317,10 @@ if mostrarPainel and barstate.islast
          bgcolor=corCard, text_size=getTextSize(), text_halign=text.align_right)
 
     // Confirmação multitemporal
-    table.merge_cells(painel, 0, 10, 1, 10)
     table.cell(painel, 0, 10, "03  ·  ESTOCÁSTICO MULTI-TIMEFRAME",
          text_color=corCiano, bgcolor=corSecao, text_size=size.tiny,
          text_halign=text.align_left)
+    table.cell(painel, 1, 10, "", bgcolor=corSecao)
     table.cell(painel, 0, 11, "DIÁRIO", text_color=corSecundaria,
          bgcolor=corCard, text_size=getTextSize(), text_halign=text.align_left)
     table.cell(painel, 1, 11, "K " + str.tostring(kD, "#.0") + "   /   D " + str.tostring(dD, "#.0"),
@@ -335,10 +335,10 @@ if mostrarPainel and barstate.islast
          text_color=corTexto, bgcolor=corCard, text_size=getTextSize(), text_halign=text.align_right)
 
     // Momentum
-    table.merge_cells(painel, 0, 14, 1, 14)
     table.cell(painel, 0, 14, "04  ·  MACD & MOMENTUM",
          text_color=corCiano, bgcolor=corSecao, text_size=size.tiny,
          text_halign=text.align_left)
+    table.cell(painel, 1, 14, "", bgcolor=corSecao)
     table.cell(painel, 0, 15, "Tendência · " + tfMacd, text_color=corSecundaria,
          bgcolor=corCard, text_size=getTextSize(), text_halign=text.align_left)
     table.cell(painel, 1, 15, posStr, text_color=corMacd,
@@ -349,10 +349,10 @@ if mostrarPainel and barstate.islast
          bgcolor=corCard, text_size=getTextSize(), text_halign=text.align_right)
 
     // Alerta de risco
-    table.merge_cells(painel, 0, 17, 1, 17)
     table.cell(painel, 0, 17, "BEAR SERIAL  ·  " + textoBear,
          text_color=corBear, bgcolor=corFundo, text_size=size.tiny,
          text_halign=text.align_left)
+    table.cell(painel, 1, 17, "", bgcolor=corFundo)
 else if barstate.islast
     table.clear(painel, 0, 0, 1, 17)
 
