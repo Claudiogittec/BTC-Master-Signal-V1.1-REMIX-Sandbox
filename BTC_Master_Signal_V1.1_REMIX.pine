@@ -1,0 +1,307 @@
+//@version=6
+// This Pine Script® code is subject to the Mozilla Public License 2.0
+// © claudiotec01
+// BTC MASTER SIGNAL V1.1 REMIX
+
+indicator("BTC Master Signal [V1.1 REMIX]", shorttitle="BTC V1.1", overlay=true, max_lines_count=10, max_labels_count=50)
+
+// ═══════════════════════════════════════════════
+// 1. INPUTS
+// ═══════════════════════════════════════════════
+
+mostrarPainel = input.bool(true, "Mostrar Painel", group="Visual")
+tamanhoTexto = input.string("Pequeno", "Tamanho do Texto", options=["Auto","Pequeno","Normal","Grande","Tiny"], group="Visual")
+
+dcaBase = input.float(100.0, "Aporte Base Mensal (EUR)", minval=0, group="BTC · DCA · Ciclo")
+dataFundo = input.time(timestamp("2022-11-21T00:00:00"), "Data do Fundo", group="BTC · DCA · Ciclo")
+maLength = input.int(1092, "MA Diaria", minval=1, group="BTC · DCA · Ciclo")
+
+timeframeStoch = input.string("M", "Timeframe", options=["M","W","D"], group="Estocástico Macro")
+periodoK_btc = input.int(10, "Periodo %K", minval=1, group="Estocástico Macro")
+suavK_btc = input.int(3, "Suavizacao %K", minval=1, group="Estocástico Macro")
+periodoD_btc = input.int(4, "Periodo %D", minval=1, group="Estocástico Macro")
+nivelCompra = input.float(16, "Nivel de Compra", minval=0, maxval=100, group="Estocástico Macro")
+nivelVenda = input.float(84, "Nivel de Venda", minval=0, maxval=100, group="Estocástico Macro")
+
+stochLength = input.int(14, "Periodo %K", minval=1, group="Stoch Setup MTF")
+kSmoothing = input.int(3, "Suavizacao %K", minval=1, group="Stoch Setup MTF")
+dSmoothing = input.int(4, "Suavizacao %D", minval=1, group="Stoch Setup MTF")
+nivel_Compra = input.float(10, "Nivel de Compra", minval=0, maxval=100, group="Stoch Setup MTF")
+nivel_Venda = input.float(90, "Nivel de Venda", minval=0, maxval=100, group="Stoch Setup MTF")
+mostrarD = input.bool(true, "Cruzamentos Diario", group="Stoch Setup MTF")
+
+fastLength = input.int(8, "EMA Rapida", minval=1, group="MACD")
+slowLength = input.int(16, "EMA Lenta", minval=2, group="MACD")
+signalLength = input.int(11, "Signal", minval=1, group="MACD")
+tfMacd = input.string("M", "Timeframe", options=["M","W","D"], group="MACD")
+macdSignalType = input.string("SMA", "Tipo Signal", options=["SMA","EMA"], group="MACD")
+mostrarLabels = input.bool(false, "Mostrar Labels", group="MACD")
+
+mostrarRegime = input.bool(true, "Mostrar Regime", group="Regime")
+alertaRegimeAtivo = input.bool(true, "Alertar Mudança de Regime", group="Regime")
+usarFiltroBearSerial = input.bool(true, "Filtro Bear Serial", group="Regime")
+janelaFiltroBear = input.int(3, "Janela Bear Serial", minval=1, maxval=10, group="Regime")
+
+chatId = input.string("YOUR_TELEGRAM_CHAT_ID", "Telegram Chat ID", group="Telegram")
+
+// ═══════════════════════════════════════════════
+// 2. FUNÇÕES
+// ═══════════════════════════════════════════════
+
+getTextSize() =>
+    switch tamanhoTexto
+        "Auto" => size.auto
+        "Pequeno" => size.small
+        "Normal" => size.normal
+        "Grande" => size.large
+        "Tiny" => size.tiny
+        => size.tiny
+
+f_stoch_macro(h,l,c) =>
+    k = ta.sma(ta.stoch(c,h,l,periodoK_btc),suavK_btc)
+    d = ta.sma(k,periodoD_btc)
+    [k,d]
+
+f_stoch_mtf(len,ks,ds) =>
+    k = ta.sma(ta.stoch(close,high,low,len),ks)
+    d = ta.sma(k,ds)
+    [k,d]
+
+f_macd(fast,slow,sig) =>
+    m = ta.ema(close,fast)-ta.ema(close,slow)
+    s = macdSignalType == "EMA" ? ta.ema(m,sig) : ta.sma(m,sig)
+    h = m-s
+    [m,s,h]
+
+f_zonasDCA(d,base) =>
+    a = d<=10
+    b = d>10 and d<=20
+    c = d>20 and d<=60
+    dd = d>60 and d<=90
+    e = d>90
+    peso = a?3.0:b?2.0:c?1.0:dd?0.5:e?0.0:float(na)
+    valor = na(peso)?float(na):base*peso
+    nome = a?"A (Extrema)":b?"B (Barato)":c?"C (Justo)":dd?"D (Caro)":e?"E (Euforia)":"-"
+    [nome,peso,valor,a,b,c,dd,e]
+
+f_bear_serial() =>
+    [k,d] = f_stoch_macro(high,low,close)
+    bearish = k>=nivelVenda
+    ta.lowest(bearish?1.0:0.0,janelaFiltroBear)==1.0
+
+
+f_telegram(sig, strategy, detail) =>
+    string msg = '{"chat_id":"' + chatId + '","signal":"' + sig + '","strategy":"' + strategy + '","exchange":"' + syminfo.prefix + '","ticker":"' + syminfo.ticker + '","timeframe":"' + timeframe.period + '","close":"' + str.tostring(close, format.mintick) + '","bar_time":"' + str.tostring(time) + '","text":"' + detail + '"}'
+    msg
+
+
+// ═══════════════════════════════════════════════
+// 3. CÁLCULOS
+// ═══════════════════════════════════════════════
+
+maDaily = request.security(syminfo.tickerid,"D",ta.ema(close,maLength),lookahead=barmerge.lookahead_off)
+
+[kTF,dTF] = request.security(syminfo.tickerid,timeframeStoch,f_stoch_macro(high,low,close),lookahead=barmerge.lookahead_off)
+
+[zonaNome,dcaPeso,dcaValor,zonaA,zonaB,zonaC,zonaD,zonaE] = f_zonasDCA(dTF,dcaBase)
+
+bullSignal = ta.crossover(kTF,dTF) and kTF<=nivelCompra
+bearSignal = ta.crossunder(kTF,dTF) and kTF>=nivelVenda
+bearSerialTF = request.security(syminfo.tickerid,timeframeStoch,f_bear_serial(),lookahead=barmerge.lookahead_off)
+bearSerialAtivo = usarFiltroBearSerial and bearSerialTF
+
+highPreFundo = time<dataFundo?high:float(na)
+var float athPreFundo = na
+
+if not na(highPreFundo)
+    athPreFundo := na(athPreFundo)?highPreFundo:math.max(athPreFundo,highPreFundo)
+
+var line linhaATH = na
+
+if barstate.islast and not na(athPreFundo)
+    if na(linhaATH)
+        linhaATH := line.new(bar_index,athPreFundo,bar_index+500,athPreFundo,extend=extend.left,color=color.aqua,style=line.style_dashed)
+    else
+        line.set_xy1(linhaATH,bar_index,athPreFundo)
+        line.set_xy2(linhaATH,bar_index+500,athPreFundo)
+
+exitMacro = not na(athPreFundo) and ta.crossover(maDaily,athPreFundo) and close>athPreFundo
+
+[kD,dD] = request.security(syminfo.tickerid,"D",f_stoch_mtf(stochLength,kSmoothing,dSmoothing),lookahead=barmerge.lookahead_off)
+[kW,dW] = request.security(syminfo.tickerid,"W",f_stoch_mtf(stochLength,kSmoothing,dSmoothing),lookahead=barmerge.lookahead_off)
+[kM,dM] = request.security(syminfo.tickerid,"M",f_stoch_mtf(stochLength,kSmoothing,dSmoothing),lookahead=barmerge.lookahead_off)
+
+gatilhoCompra = ta.crossover(kD,nivel_Compra)
+gatilhoVenda = ta.crossunder(kD,nivel_Venda)
+
+[macdTF,signalTF,histTF] = request.security(syminfo.tickerid,tfMacd,f_macd(fastLength,slowLength,signalLength),lookahead=barmerge.lookahead_off)
+
+var int pos = 0
+pos := macdTF>signalTF?1:macdTF<signalTF?-1:nz(pos[1],0)
+
+macdBullish = pos==1
+macdCrossUp = ta.crossover(macdTF,signalTF)
+macdCrossDown = ta.crossunder(macdTF,signalTF)
+
+histEncolhendo = histTF>0 and histTF<histTF[1] and histTF[1]<histTF[2]
+histNegativoAliviando = histTF<0 and histTF>histTF[1] and histTF[1]>histTF[2]
+
+// ═══════════════════════════════════════════════
+// 4. REGIMES
+// ═══════════════════════════════════════════════
+
+regimeAcumulacao = zonaA or zonaB
+regimeConfirmacao = zonaC
+regimeDistribuicao = zonaD or zonaE
+
+regimeNome = regimeAcumulacao?"ACUMULAÇÃO":regimeConfirmacao?"CONFIRMAÇÃO":regimeDistribuicao?"DISTRIBUIÇÃO":"-"
+
+var string regimeAnterior = ""
+regimeMudou = regimeNome!=regimeAnterior
+regimeAnterior := regimeNome
+
+// ═══════════════════════════════════════════════
+// 5. ENTRADAS E SAÍDAS
+// ═══════════════════════════════════════════════
+
+entradaAcumBase = regimeAcumulacao and not bearSerialAtivo
+entradaAcumAcel = regimeAcumulacao and gatilhoCompra
+entradaAcumBull = regimeAcumulacao and bullSignal
+entradaAcumReduzida = zonaA and bearSerialAtivo
+
+entradaConfirmacao = regimeConfirmacao and bullSignal and macdBullish and gatilhoCompra
+
+saidaParcialD = zonaD and histEncolhendo
+saidaAgressiva = zonaE or exitMacro
+saidaTotal = bearSignal
+
+qualidadeCompra = entradaAcumAcel or entradaAcumBull?"FORTE":entradaConfirmacao?"NORMAL":entradaAcumBase?"FRACO":entradaAcumReduzida?"REDUZIDO":"NENHUM"
+
+qualidadeVenda = saidaTotal?"TOTAL":saidaAgressiva?"AGRESSIVA":saidaParcialD?"PARCIAL":"NENHUMA"
+
+entradaForte = entradaAcumAcel or entradaAcumBull or entradaConfirmacao
+entradaFraca = entradaAcumBase or entradaAcumReduzida
+
+sizingSugerido =
+     zonaA and not bearSerialAtivo?"30% por tranche":
+     zonaA and bearSerialAtivo?"15% Bear Serial":
+     zonaB and entradaAcumAcel?"25% por tranche":
+     zonaB?"20% por tranche":
+     zonaC and entradaConfirmacao?"35% por tranche":
+     zonaC?"Aguardar setup":
+     zonaD?"Reduzir 35%":
+     zonaE?"Saída agressiva":"-"
+
+// ═══════════════════════════════════════════════
+// 6. PLOTAGEM
+// ═══════════════════════════════════════════════
+
+barcolor(pos==-1?#c2185b:pos==1?#0097a7:#2196f3)
+
+bgcolor(kTF<=nivelCompra?color.new(#33b5e5,90):na)
+
+plotshape(entradaForte,title="Entrada Forte",location=location.belowbar,color=#22c55e,style=shape.labelup,size=size.small,text="▲")
+
+plotshape(bullSignal,title="BUY Macro",location=location.belowbar,color=#0d9488,style=shape.circle,size=size.tiny)
+
+plotshape(mostrarD and gatilhoCompra,title="Gatilho Compra D",location=location.belowbar,color=#86efac,style=shape.circle,size=size.tiny)
+
+plotshape(bearSignal,title="SELL Macro",location=location.abovebar,color=#ef4444,style=shape.labeldown,size=size.small)
+
+plotshape(exitMacro,title="Exit Macro",location=location.abovebar,color=#f97316,style=shape.xcross,size=size.small)
+
+plotshape(saidaParcialD,title="Saída Parcial D",location=location.abovebar,color=#f59e0b,style=shape.triangledown,size=size.tiny,text="-35%")
+
+plotshape(mostrarD and gatilhoVenda,title="Gatilho Venda D",location=location.abovebar,color=#fca5a5,style=shape.circle,size=size.tiny)
+
+plotshape(mostrarLabels and macdCrossUp,title="MACD Cross Up",location=location.belowbar,style=shape.labelup,text="MACD↑",color=#3b82f6,textcolor=color.white,size=size.small)
+
+plotshape(mostrarLabels and macdCrossDown,title="MACD Cross Down",location=location.abovebar,style=shape.labeldown,text="MACD↓",color=#6b7280,textcolor=color.white,size=size.small)
+
+// ═══════════════════════════════════════════════
+// 7. PAINEL
+// ═══════════════════════════════════════════════
+
+var label painelLabel = na
+
+if mostrarPainel and barstate.islast
+    if not na(painelLabel)
+        label.delete(painelLabel)
+
+    sep = "───────────────"
+    pesoTexto = na(dcaPeso)?"N/A":str.tostring(dcaPeso,"#.##")
+    valorTexto = na(dcaValor)?"N/A":str.tostring(dcaValor,"#.##")
+
+    b1 = "[ BTC MASTER V1.1 ]\n" +
+         "Zona DCA: "+zonaNome+"\n"+
+         "Aporte: "+pesoTexto+"x EUR "+valorTexto
+
+    regimeIcon = regimeAcumulacao?"🟢":regimeConfirmacao?"🔵":"🔴"
+    bearIcon = bearSerialAtivo?" ⚠️ Bear Serial":""
+
+    b2 = "[ REGIME ]\n"+
+         "Modo: "+regimeIcon+" "+(mostrarRegime?regimeNome:"OCULTO")+bearIcon+"\n"+
+         "Qualidade: "+qualidadeCompra+"\n"+
+         "Saída: "+qualidadeVenda+"\n"+
+         "Sizing: "+sizingSugerido
+
+    b3 = "[ ESTOCÁSTICO MTF ]\n"+
+         "Diário: K "+str.tostring(kD,"#.##")+" D "+str.tostring(dD,"#.##")+"\n"+
+         "Semanal: K "+str.tostring(kW,"#.##")+" D "+str.tostring(dW,"#.##")+"\n"+
+         "Mensal: K "+str.tostring(kM,"#.##")+" D "+str.tostring(dM,"#.##")
+
+    posStr = pos==1?"▲ Bullish":pos==-1?"▼ Bearish":"— Neutro"
+
+    histStatus = histEncolhendo?"Alta a perder força":histNegativoAliviando?"Pressão bear a aliviar":histTF>0?"Momentum positivo":histTF<0?"Momentum negativo":"Neutro"
+
+    b4 = "[ MACD "+tfMacd+" ]\n"+
+         "Tendência: "+posStr+"\n"+
+         "Histograma: "+histStatus
+
+    painelLabel := label.new(
+         bar_index+2,close*1.00001,
+         b1+"\n"+sep+"\n"+b2+"\n"+sep+"\n"+b3+"\n"+sep+"\n"+b4,
+         style=label.style_label_left,
+         textcolor=color.white,
+         color=color.black,
+         size=getTextSize(),
+         xloc=xloc.bar_index)
+
+// ═══════════════════════════════════════════════
+// 8. ALERTAS TELEGRAM
+// ═══════════════════════════════════════════════
+
+// TradingView: Any alert() function call
+// Webhook: https://api.telegram.org/bot<TOKEN>/sendMessage
+
+if barstate.isconfirmed
+
+    if gatilhoCompra
+        alert(f_telegram("BUY","Gatilho Compra D","Gatilho de compra diario BTC"),alert.freq_all)
+
+    if gatilhoVenda
+        alert(f_telegram("SELL","Gatilho Venda D","Gatilho de venda diario BTC"),alert.freq_all)
+
+    if bullSignal
+        alert(f_telegram("BUY","Macro","BUY Macro BTC"),alert.freq_all)
+
+    if bearSignal
+        alert(f_telegram("SELL","Macro","SELL Macro BTC"),alert.freq_all)
+
+    if exitMacro
+        alert(f_telegram("EXIT_MACRO","Macro","EXIT BTC"),alert.freq_all)
+
+    if entradaForte
+        alert(f_telegram("BUY_FORTE","Entrada Forte","Entrada forte BTC"),alert.freq_all)
+
+    if entradaFraca and not entradaForte
+        alert(f_telegram("BUY_DCA","DCA","DCA base BTC"),alert.freq_all)
+
+    if saidaParcialD
+        alert(f_telegram("SELL_PARCIAL","Saida Parcial","Saida parcial -35% BTC"),alert.freq_all)
+
+    if saidaAgressiva and not exitMacro
+        alert(f_telegram("SELL_AGRESSIVO","Saida Agressiva","Saida agressiva BTC"),alert.freq_all)
+
+    if alertaRegimeAtivo and regimeMudou
+        alert(f_telegram("REGIME_CHANGE","Regime","Mudanca de regime BTC"),alert.freq_all)
