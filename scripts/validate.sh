@@ -35,6 +35,22 @@ if [[ -f BTC_Master_Signal_V1.1_REMIX.pine ]]; then
         printf 'ERROR: tabs found in Pine source; use spaces\n'
         fail=1
     fi
+
+    if ! grep -q 'var table painel = table.new' BTC_Master_Signal_V1.1_REMIX.pine; then
+        printf 'ERROR: modern dashboard table is missing\\n'
+        fail=1
+    fi
+
+    if ! grep -q 'table.clear(painel' BTC_Master_Signal_V1.1_REMIX.pine; then
+        printf 'ERROR: dashboard clear/update path is missing\\n'
+        fail=1
+    fi
+
+    if grep -q 'var label painelLabel' BTC_Master_Signal_V1.1_REMIX.pine; then
+        printf 'ERROR: legacy floating dashboard label must be removed\\n'
+        fail=1
+    fi
+
 fi
 
 if (( fail == 0)); then
