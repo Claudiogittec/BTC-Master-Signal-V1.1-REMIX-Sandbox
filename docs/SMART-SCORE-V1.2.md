@@ -16,7 +16,7 @@ smartEntradaNormal = ativarSmartScore and
      not smartEntradaForte
 ```
 
-Com o valor padrão `nivelScoreNormal = 60`, o marcador indica que a pontuação passou de um valor abaixo de 60 para um valor acima de 60. Não significa alta de 60%, nem probabilidade de 60% de valorização, nem garantia de compra.
+Com o valor padrão `nivelScoreNormal = 60`, o marcador aparece quando o score da barra atual fica acima de 60 e o score da barra anterior estava em 60 ou abaixo. Não significa alta de 60%, nem probabilidade de 60% de valorização, nem garantia de compra.
 
 O marcador é um evento de cruzamento, não um estado contínuo. Se o score permanecer acima de 60, o rótulo não é repetido em todas as barras. Se o score cair e depois cruzar novamente o limite, poderá ocorrer outro evento.
 
@@ -75,21 +75,19 @@ A classificação é calculada em ordem decrescente de limite: FORTE, NORMAL, FR
 
 Os limites podem ser alterados pelo usuário. Portanto, a tabela acima descreve somente a configuração padrão, não uma faixa fixa imutável.
 
-## 4. Exemplo de leitura de 60 pontos
+## 4. Exemplo de composição de 60 pontos
 
-Uma composição possível de 60 pontos é:
+Uma composição possível que totaliza exatamente 60 pontos:
 
 - DCA em zona A/B: 25
 - Estocástico Macro com K acima de D: 20
 - MACD não bullish: 0
-- Estocástico diário sem a condição exigida: 0
+- Estocástico diário com K acima de D e abaixo de 80: 15
 - Bear Serial ativo: 0
-- Tendência semanal positiva: 10
-- **Total: 55 pontos**
+- Tendência semanal não positiva: 0
+- **Total: 60 pontos**
 
-Este exemplo demonstra que a pontuação não pode ser inferida apenas pelo nome do marcador. Para atingir 60, a soma efetiva dos componentes precisa ser consultada no painel. Outra composição matematicamente possível é 25 + 20 + 0 + 15 + 0 + 0 = 60.
-
-O painel mostra a pontuação total e os valores individuais para permitir essa conferência.
+O painel mostra a pontuação total e os valores individuais para permitir a conferência da composição real no gráfico. O marcador, por si só, não informa quais componentes contribuíram para a pontuação.
 
 ## 5. Relação com BUY/SELL e alertas
 
