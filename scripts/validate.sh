@@ -51,6 +51,24 @@ if [[ -f BTC_Master_Signal_V1.1_REMIX.pine ]]; then
         fail=1
     fi
 
+
+    if grep -n 'lookahead=barmerge.lookahead_off' BTC_Master_Signal_V1.1_REMIX.pine; then
+        printf 'ERROR: unconfirmed MTF request still uses lookahead_off\\n'
+        fail=1
+    fi
+
+    if ! grep -q 'f_stoch_macro_confirmed()' BTC_Master_Signal_V1.1_REMIX.pine ||
+       ! grep -q 'f_stoch_mtf_confirmed(len,ks,ds)' BTC_Master_Signal_V1.1_REMIX.pine ||
+       ! grep -q 'f_macd_confirmed(fast,slow,sig)' BTC_Master_Signal_V1.1_REMIX.pine; then
+        printf 'ERROR: confirmed MTF helper functions are incomplete\\n'
+        fail=1
+    fi
+
+    if ! grep -q 'lookahead=barmerge.lookahead_on' BTC_Master_Signal_V1.1_REMIX.pine; then
+        printf 'ERROR: confirmed MTF requests must use lookahead_on\\n'
+        fail=1
+    fi
+
 fi
 
 if (( fail == 0)); then
