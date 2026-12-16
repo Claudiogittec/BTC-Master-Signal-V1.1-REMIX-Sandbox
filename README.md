@@ -43,6 +43,15 @@ Nunca publique o token do bot em commits ou screenshots. O campo `chatId`
 deve permanecer vazio ou definido como um identificador privado em uma conta
 local do TradingView.
 
+### Política de disparo dos alertas
+
+Os alertas Telegram são tratados como eventos de transição: cada condição
+dispara uma vez quando passa de falsa para verdadeira. O evento é rearmado
+quando a condição volta a ser falsa e pode disparar novamente em uma ativação
+posterior. A emissão continua limitada ao fechamento do candle do gráfico.
+Alertas de tipos diferentes permanecem independentes e podem ocorrer no mesmo
+candle quando suas condições se sobrepõem.
+
 ## Desenvolvimento
 
 Consulte [CONTRIBUTING.md](CONTRIBUTING.md) antes de enviar alterações.
