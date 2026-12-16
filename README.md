@@ -4,7 +4,8 @@ Indicador Pine Script para TradingView que combina regime DCA, estocástico
 multiframe, MACD e alertas webhook para acompanhar o ciclo de BTC.
 
 > [!WARNING]
-> Este projeto é educacional e não constitui recomendação de investimento.
+> Este projeto é experimental e educacional; não constitui recomendação de
+> investimento. Os sinais não garantem lucros nem resultados financeiros.
 > Valide toda estratégia em dados históricos e use gerenciamento de risco.
 
 ## Funcionalidades
@@ -55,3 +56,9 @@ Execute a validação local disponível no repositório:
 ## Licença
 
 O código-fonte está licenciado sob [Mozilla Public License 2.0](LICENSE).
+
+## Versões
+
+- `main`: desenvolvimento ativo.
+- `v1.1-sandbox`: referência congelada da versão V1.1 apresentada neste
+  repositório.
