@@ -69,6 +69,18 @@ if [[ -f BTC_Master_Signal_V1.1_REMIX.pine ]]; then
         fail=1
     fi
 
+    if ! grep -q 'f_novo_evento(condicao)' BTC_Master_Signal_V1.1_REMIX.pine; then
+        printf 'ERROR: event engine transition helper is missing\\n'
+        fail=1
+    fi
+
+    for event in eventoGatilhoCompra eventoGatilhoVenda eventoBullMacro eventoBearMacro eventoExitMacro eventoEntradaForte eventoEntradaFraca eventoSaidaParcial eventoSaidaAgressiva eventoMudancaRegime; do
+        if ! grep -q "if ${event}" BTC_Master_Signal_V1.1_REMIX.pine; then
+            printf 'ERROR: Telegram alert is not gated by %s\\n' "$event"
+            fail=1
+        fi
+    done
+
 fi
 
 if (( fail == 0)); then
