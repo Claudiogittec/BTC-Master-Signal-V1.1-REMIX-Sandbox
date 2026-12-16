@@ -62,16 +62,30 @@ f_stoch_macro(h,l,c) =>
     d = ta.sma(k,periodoD_btc)
     [k,d]
 
+// Retorna apenas o candle anterior do timeframe consultado.
+// Usado com lookahead_on para distribuir somente valores confirmados.
+f_stoch_macro_confirmed() =>
+    [k,d] = f_stoch_macro(high,low,close)
+    [k[1],d[1]]
+
 f_stoch_mtf(len,ks,ds) =>
     k = ta.sma(ta.stoch(close,high,low,len),ks)
     d = ta.sma(k,ds)
     [k,d]
+
+f_stoch_mtf_confirmed(len,ks,ds) =>
+    [k,d] = f_stoch_mtf(len,ks,ds)
+    [k[1],d[1]]
 
 f_macd(fast,slow,sig) =>
     m = ta.ema(close,fast)-ta.ema(close,slow)
     s = macdSignalType == "EMA" ? ta.ema(m,sig) : ta.sma(m,sig)
     h = m-s
     [m,s,h]
+
+f_macd_confirmed(fast,slow,sig) =>
+    [m,s,h] = f_macd(fast,slow,sig)
+    [m[1],s[1],h[1]]
 
 f_zonasDCA(d,base) =>
     a = d<=10
@@ -89,6 +103,10 @@ f_bear_serial() =>
     bearish = k>=nivelVenda
     ta.lowest(bearish?1.0:0.0,janelaFiltroBear)==1.0
 
+f_bear_serial_confirmed() =>
+    bearSerial = f_bear_serial()
+    bearSerial[1]
+
 
 f_telegram(sig, strategy, detail) =>
     string msg = '{"chat_id":"' + chatId + '","signal":"' + sig + '","strategy":"' + strategy + '","exchange":"' + syminfo.prefix + '","ticker":"' + syminfo.ticker + '","timeframe":"' + timeframe.period + '","close":"' + str.tostring(close, format.mintick) + '","bar_time":"' + str.tostring(time) + '","text":"' + detail + '"}'
@@ -99,15 +117,17 @@ f_telegram(sig, strategy, detail) =>
 // 3. CÁLCULOS
 // ═══════════════════════════════════════════════
 
-maDaily = request.security(syminfo.tickerid,"D",ta.ema(close,maLength),lookahead=barmerge.lookahead_off)
+// MTF CONFIRMADO: [1] + lookahead_on evita usar o candle HTF ainda aberto.
+// O sinal aparece no início do próximo período consultado (atraso intencional de 1 candle).
+maDaily = request.security(syminfo.tickerid,"D",ta.ema(close,maLength)[1],lookahead=barmerge.lookahead_on)
 
-[kTF,dTF] = request.security(syminfo.tickerid,timeframeStoch,f_stoch_macro(high,low,close),lookahead=barmerge.lookahead_off)
+[kTF,dTF] = request.security(syminfo.tickerid,timeframeStoch,f_stoch_macro_confirmed(),lookahead=barmerge.lookahead_on)
 
 [zonaNome,dcaPeso,dcaValor,zonaA,zonaB,zonaC,zonaD,zonaE] = f_zonasDCA(dTF,dcaBase)
 
 bullSignal = ta.crossover(kTF,dTF) and kTF<=nivelCompra
 bearSignal = ta.crossunder(kTF,dTF) and kTF>=nivelVenda
-bearSerialTF = request.security(syminfo.tickerid,timeframeStoch,f_bear_serial(),lookahead=barmerge.lookahead_off)
+bearSerialTF = request.security(syminfo.tickerid,timeframeStoch,f_bear_serial_confirmed(),lookahead=barmerge.lookahead_on)
 bearSerialAtivo = usarFiltroBearSerial and bearSerialTF
 
 highPreFundo = time<dataFundo?high:float(na)
@@ -127,14 +147,14 @@ if barstate.islast and not na(athPreFundo)
 
 exitMacro = not na(athPreFundo) and ta.crossover(maDaily,athPreFundo) and close>athPreFundo
 
-[kD,dD] = request.security(syminfo.tickerid,"D",f_stoch_mtf(stochLength,kSmoothing,dSmoothing),lookahead=barmerge.lookahead_off)
-[kW,dW] = request.security(syminfo.tickerid,"W",f_stoch_mtf(stochLength,kSmoothing,dSmoothing),lookahead=barmerge.lookahead_off)
-[kM,dM] = request.security(syminfo.tickerid,"M",f_stoch_mtf(stochLength,kSmoothing,dSmoothing),lookahead=barmerge.lookahead_off)
+[kD,dD] = request.security(syminfo.tickerid,"D",f_stoch_mtf_confirmed(stochLength,kSmoothing,dSmoothing),lookahead=barmerge.lookahead_on)
+[kW,dW] = request.security(syminfo.tickerid,"W",f_stoch_mtf_confirmed(stochLength,kSmoothing,dSmoothing),lookahead=barmerge.lookahead_on)
+[kM,dM] = request.security(syminfo.tickerid,"M",f_stoch_mtf_confirmed(stochLength,kSmoothing,dSmoothing),lookahead=barmerge.lookahead_on)
 
 gatilhoCompra = ta.crossover(kD,nivel_Compra)
 gatilhoVenda = ta.crossunder(kD,nivel_Venda)
 
-[macdTF,signalTF,histTF] = request.security(syminfo.tickerid,tfMacd,f_macd(fastLength,slowLength,signalLength),lookahead=barmerge.lookahead_off)
+[macdTF,signalTF,histTF] = request.security(syminfo.tickerid,tfMacd,f_macd_confirmed(fastLength,slowLength,signalLength),lookahead=barmerge.lookahead_on)
 
 var int pos = 0
 pos := macdTF>signalTF?1:macdTF<signalTF?-1:nz(pos[1],0)
