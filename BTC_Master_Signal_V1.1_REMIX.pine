@@ -112,6 +112,11 @@ f_telegram(sig, strategy, detail) =>
     string msg = '{"chat_id":"' + chatId + '","signal":"' + sig + '","strategy":"' + strategy + '","exchange":"' + syminfo.prefix + '","ticker":"' + syminfo.ticker + '","timeframe":"' + timeframe.period + '","close":"' + str.tostring(close, format.mintick) + '","bar_time":"' + str.tostring(time) + '","text":"' + detail + '"}'
     msg
 
+// Detecta apenas a transição false -> true de uma condição.
+// O evento pode disparar novamente depois que a condição for desativada.
+f_novo_evento(condicao) =>
+    condicao and not condicao[1]
+
 
 // ═══════════════════════════════════════════════
 // 3. CÁLCULOS
@@ -213,7 +218,24 @@ sizingSugerido =
      zonaE?"Saída agressiva":"-"
 
 // ═══════════════════════════════════════════════
-// 6. PLOTAGEM
+// 6. EVENT ENGINE — TRANSIÇÃO FALSE -> TRUE
+// ═══════════════════════════════════════════════
+
+// Eventos independentes por tipo: cada condição dispara uma vez por ativação.
+// O fechamento do candle continua sendo exigido no bloco de alertas.
+eventoGatilhoCompra = f_novo_evento(gatilhoCompra)
+eventoGatilhoVenda = f_novo_evento(gatilhoVenda)
+eventoBullMacro = f_novo_evento(bullSignal)
+eventoBearMacro = f_novo_evento(bearSignal)
+eventoExitMacro = f_novo_evento(exitMacro)
+eventoEntradaForte = f_novo_evento(entradaForte)
+eventoEntradaFraca = f_novo_evento(entradaFraca and not entradaForte)
+eventoSaidaParcial = f_novo_evento(saidaParcialD)
+eventoSaidaAgressiva = f_novo_evento(saidaAgressiva and not exitMacro)
+eventoMudancaRegime = f_novo_evento(alertaRegimeAtivo and regimeMudou)
+
+// ═══════════════════════════════════════════════
+// 7. PLOTAGEM
 // ═══════════════════════════════════════════════
 
 barcolor(pos==-1?#c2185b:pos==1?#0097a7:#2196f3)
@@ -382,35 +404,36 @@ else if barstate.islast
 
 // TradingView: Any alert() function call
 // Webhook: https://api.telegram.org/bot<TOKEN>/sendMessage
+// Cada alerta é emitido uma vez por ativação da condição, em candle fechado.
 
 if barstate.isconfirmed
 
-    if gatilhoCompra
+    if eventoGatilhoCompra
         alert(f_telegram("BUY","Gatilho Compra D","Gatilho de compra diario BTC"),alert.freq_all)
 
-    if gatilhoVenda
+    if eventoGatilhoVenda
         alert(f_telegram("SELL","Gatilho Venda D","Gatilho de venda diario BTC"),alert.freq_all)
 
-    if bullSignal
+    if eventoBullMacro
         alert(f_telegram("BUY","Macro","BUY Macro BTC"),alert.freq_all)
 
-    if bearSignal
+    if eventoBearMacro
         alert(f_telegram("SELL","Macro","SELL Macro BTC"),alert.freq_all)
 
-    if exitMacro
+    if eventoExitMacro
         alert(f_telegram("EXIT_MACRO","Macro","EXIT BTC"),alert.freq_all)
 
-    if entradaForte
+    if eventoEntradaForte
         alert(f_telegram("BUY_FORTE","Entrada Forte","Entrada forte BTC"),alert.freq_all)
 
-    if entradaFraca and not entradaForte
+    if eventoEntradaFraca
         alert(f_telegram("BUY_DCA","DCA","DCA base BTC"),alert.freq_all)
 
-    if saidaParcialD
+    if eventoSaidaParcial
         alert(f_telegram("SELL_PARCIAL","Saida Parcial","Saida parcial -35% BTC"),alert.freq_all)
 
-    if saidaAgressiva and not exitMacro
+    if eventoSaidaAgressiva
         alert(f_telegram("SELL_AGRESSIVO","Saida Agressiva","Saida agressiva BTC"),alert.freq_all)
 
-    if alertaRegimeAtivo and regimeMudou
+    if eventoMudancaRegime
         alert(f_telegram("REGIME_CHANGE","Regime","Mudanca de regime BTC"),alert.freq_all)
