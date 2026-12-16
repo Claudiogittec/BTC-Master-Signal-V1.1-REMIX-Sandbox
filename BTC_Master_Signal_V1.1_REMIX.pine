@@ -261,7 +261,7 @@ plotshape(mostrarLabels and macdCrossUp,title="MACD Cross Up",location=location.
 plotshape(mostrarLabels and macdCrossDown,title="MACD Cross Down",location=location.abovebar,style=shape.labeldown,text="MACD↓",color=#6b7280,textcolor=color.white,size=size.small)
 
 // ═══════════════════════════════════════════════
-// 7. PAINEL — DASHBOARD FIXO
+// 8. PAINEL — DASHBOARD FIXO
 // ═══════════════════════════════════════════════
 
 // Paleta escura com acentos ciano/teal para leitura de terminal.
@@ -399,7 +399,7 @@ else if barstate.islast
     table.clear(painel, 0, 0, 1, 17)
 
 // ═══════════════════════════════════════════════
-// 8. ALERTAS TELEGRAM
+// 9. ALERTAS TELEGRAM
 // ═══════════════════════════════════════════════
 
 // TradingView: Any alert() function call
