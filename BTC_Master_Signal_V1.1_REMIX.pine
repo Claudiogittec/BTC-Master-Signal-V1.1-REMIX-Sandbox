@@ -219,53 +219,142 @@ plotshape(mostrarLabels and macdCrossUp,title="MACD Cross Up",location=location.
 plotshape(mostrarLabels and macdCrossDown,title="MACD Cross Down",location=location.abovebar,style=shape.labeldown,text="MACD↓",color=#6b7280,textcolor=color.white,size=size.small)
 
 // ═══════════════════════════════════════════════
-// 7. PAINEL
+// 7. PAINEL — DASHBOARD FIXO
 // ═══════════════════════════════════════════════
 
-var label painelLabel = na
+// Paleta escura com acentos ciano/teal para leitura de terminal.
+var table painel = table.new(
+     position.top_right, 2, 18,
+     bgcolor=#0B1220,
+     frame_color=#263449,
+     frame_width=1,
+     border_color=#263449,
+     border_width=1)
+
+corFundo = #0B1220
+corCard = #111C2E
+corSecao = #1B2A40
+corTexto = #E5EDF7
+corSecundaria = #9FB0C5
+corCiano = #22D3EE
+corVerde = #10B981
+corVermelho = #F43F5E
+corAzul = #60A5FA
+corAmbar = #F59E0B
 
 if mostrarPainel and barstate.islast
-    if not na(painelLabel)
-        label.delete(painelLabel)
+    table.clear(painel, 0, 0, 1, 17)
 
-    sep = "───────────────"
-    pesoTexto = na(dcaPeso)?"N/A":str.tostring(dcaPeso,"#.##")
-    valorTexto = na(dcaValor)?"N/A":str.tostring(dcaValor,"#.##")
+    pesoTexto = na(dcaPeso) ? "N/A" : str.tostring(dcaPeso, "#.##") + "x"
+    valorTexto = na(dcaValor) ? "N/A" : "EUR " + str.tostring(dcaValor, "#.##")
 
-    b1 = "[ BTC MASTER V1.1 ]\n" +
-         "Zona DCA: "+zonaNome+"\n"+
-         "Aporte: "+pesoTexto+"x EUR "+valorTexto
+    corRegime = regimeAcumulacao ? corVerde : regimeConfirmacao ? corAzul : corVermelho
+    textoRegime = mostrarRegime ? regimeNome : "OCULTO"
+    textoBear = bearSerialAtivo ? "ATIVO · reduzir exposição" : "Inativo"
+    corBear = bearSerialAtivo ? corAmbar : corVerde
 
-    regimeIcon = regimeAcumulacao?"🟢":regimeConfirmacao?"🔵":"🔴"
-    bearIcon = bearSerialAtivo?" ⚠️ Bear Serial":""
+    corCompra = qualidadeCompra == "FORTE" ? corVerde :
+         qualidadeCompra == "NORMAL" ? corAzul :
+         qualidadeCompra == "REDUZIDO" ? corAmbar :
+         qualidadeCompra == "FRACO" ? corSecundaria : corSecundaria
 
-    b2 = "[ REGIME ]\n"+
-         "Modo: "+regimeIcon+" "+(mostrarRegime?regimeNome:"OCULTO")+bearIcon+"\n"+
-         "Qualidade: "+qualidadeCompra+"\n"+
-         "Saída: "+qualidadeVenda+"\n"+
-         "Sizing: "+sizingSugerido
+    corVenda = qualidadeVenda == "TOTAL" or qualidadeVenda == "AGRESSIVA" ? corVermelho :
+         qualidadeVenda == "PARCIAL" ? corAmbar : corSecundaria
 
-    b3 = "[ ESTOCÁSTICO MTF ]\n"+
-         "Diário: K "+str.tostring(kD,"#.##")+" D "+str.tostring(dD,"#.##")+"\n"+
-         "Semanal: K "+str.tostring(kW,"#.##")+" D "+str.tostring(dW,"#.##")+"\n"+
-         "Mensal: K "+str.tostring(kM,"#.##")+" D "+str.tostring(dM,"#.##")
+    posStr = pos == 1 ? "BULLISH" : pos == -1 ? "BEARISH" : "NEUTRO"
+    corMacd = pos == 1 ? corVerde : pos == -1 ? corVermelho : corSecundaria
 
-    posStr = pos==1?"▲ Bullish":pos==-1?"▼ Bearish":"— Neutro"
+    histStatus = histEncolhendo ? "Positivo · perdendo força" :
+         histNegativoAliviando ? "Negativo · aliviando" :
+         histTF > 0 ? "Momentum positivo" :
+         histTF < 0 ? "Momentum negativo" : "Neutro"
+    corHist = histTF > 0 ? corVerde : histTF < 0 ? corVermelho : corSecundaria
 
-    histStatus = histEncolhendo?"Alta a perder força":histNegativoAliviando?"Pressão bear a aliviar":histTF>0?"Momentum positivo":histTF<0?"Momentum negativo":"Neutro"
+    // Cabeçalho
+    table.merge_cells(painel, 0, 0, 1, 0)
+    table.cell(painel, 0, 0, "BTC MASTER SIGNAL   /   V1.1 REMIX",
+         text_color=corCiano, bgcolor=corFundo, text_size=getTextSize(),
+         text_halign=text.align_left)
 
-    b4 = "[ MACD "+tfMacd+" ]\n"+
-         "Tendência: "+posStr+"\n"+
-         "Histograma: "+histStatus
+    // Ciclo e DCA
+    table.merge_cells(painel, 0, 1, 1, 1)
+    table.cell(painel, 0, 1, "01  ·  CICLO & DCA",
+         text_color=corCiano, bgcolor=corSecao, text_size=size.tiny,
+         text_halign=text.align_left)
+    table.cell(painel, 0, 2, "Zona", text_color=corSecundaria,
+         bgcolor=corCard, text_size=getTextSize(), text_halign=text.align_left)
+    table.cell(painel, 1, 2, zonaNome, text_color=corTexto,
+         bgcolor=corCard, text_size=getTextSize(), text_halign=text.align_right)
+    table.cell(painel, 0, 3, "Multiplicador", text_color=corSecundaria,
+         bgcolor=corCard, text_size=getTextSize(), text_halign=text.align_left)
+    table.cell(painel, 1, 3, pesoTexto, text_color=corCiano,
+         bgcolor=corCard, text_size=getTextSize(), text_halign=text.align_right)
+    table.cell(painel, 0, 4, "Aporte sugerido", text_color=corSecundaria,
+         bgcolor=corCard, text_size=getTextSize(), text_halign=text.align_left)
+    table.cell(painel, 1, 4, valorTexto, text_color=corVerde,
+         bgcolor=corCard, text_size=getTextSize(), text_halign=text.align_right)
 
-    painelLabel := label.new(
-         bar_index+2,close*1.00001,
-         b1+"\n"+sep+"\n"+b2+"\n"+sep+"\n"+b3+"\n"+sep+"\n"+b4,
-         style=label.style_label_left,
-         textcolor=color.white,
-         color=color.black,
-         size=getTextSize(),
-         xloc=xloc.bar_index)
+    // Regime e decisão
+    table.merge_cells(painel, 0, 5, 1, 5)
+    table.cell(painel, 0, 5, "02  ·  REGIME & DECISÃO",
+         text_color=corCiano, bgcolor=corSecao, text_size=size.tiny,
+         text_halign=text.align_left)
+    table.cell(painel, 0, 6, "Regime", text_color=corSecundaria,
+         bgcolor=corCard, text_size=getTextSize(), text_halign=text.align_left)
+    table.cell(painel, 1, 6, textoRegime, text_color=corRegime,
+         bgcolor=corCard, text_size=getTextSize(), text_halign=text.align_right)
+    table.cell(painel, 0, 7, "Qualidade BUY", text_color=corSecundaria,
+         bgcolor=corCard, text_size=getTextSize(), text_halign=text.align_left)
+    table.cell(painel, 1, 7, qualidadeCompra, text_color=corCompra,
+         bgcolor=corCard, text_size=getTextSize(), text_halign=text.align_right)
+    table.cell(painel, 0, 8, "Condição SELL", text_color=corSecundaria,
+         bgcolor=corCard, text_size=getTextSize(), text_halign=text.align_left)
+    table.cell(painel, 1, 8, qualidadeVenda, text_color=corVenda,
+         bgcolor=corCard, text_size=getTextSize(), text_halign=text.align_right)
+    table.cell(painel, 0, 9, "Sizing indicativo", text_color=corSecundaria,
+         bgcolor=corCard, text_size=getTextSize(), text_halign=text.align_left)
+    table.cell(painel, 1, 9, sizingSugerido, text_color=corTexto,
+         bgcolor=corCard, text_size=getTextSize(), text_halign=text.align_right)
+
+    // Confirmação multitemporal
+    table.merge_cells(painel, 0, 10, 1, 10)
+    table.cell(painel, 0, 10, "03  ·  ESTOCÁSTICO MULTI-TIMEFRAME",
+         text_color=corCiano, bgcolor=corSecao, text_size=size.tiny,
+         text_halign=text.align_left)
+    table.cell(painel, 0, 11, "DIÁRIO", text_color=corSecundaria,
+         bgcolor=corCard, text_size=getTextSize(), text_halign=text.align_left)
+    table.cell(painel, 1, 11, "K " + str.tostring(kD, "#.0") + "   /   D " + str.tostring(dD, "#.0"),
+         text_color=corTexto, bgcolor=corCard, text_size=getTextSize(), text_halign=text.align_right)
+    table.cell(painel, 0, 12, "SEMANAL", text_color=corSecundaria,
+         bgcolor=corCard, text_size=getTextSize(), text_halign=text.align_left)
+    table.cell(painel, 1, 12, "K " + str.tostring(kW, "#.0") + "   /   D " + str.tostring(dW, "#.0"),
+         text_color=corTexto, bgcolor=corCard, text_size=getTextSize(), text_halign=text.align_right)
+    table.cell(painel, 0, 13, "MENSAL", text_color=corSecundaria,
+         bgcolor=corCard, text_size=getTextSize(), text_halign=text.align_left)
+    table.cell(painel, 1, 13, "K " + str.tostring(kM, "#.0") + "   /   D " + str.tostring(dM, "#.0"),
+         text_color=corTexto, bgcolor=corCard, text_size=getTextSize(), text_halign=text.align_right)
+
+    // Momentum
+    table.merge_cells(painel, 0, 14, 1, 14)
+    table.cell(painel, 0, 14, "04  ·  MACD & MOMENTUM",
+         text_color=corCiano, bgcolor=corSecao, text_size=size.tiny,
+         text_halign=text.align_left)
+    table.cell(painel, 0, 15, "Tendência · " + tfMacd, text_color=corSecundaria,
+         bgcolor=corCard, text_size=getTextSize(), text_halign=text.align_left)
+    table.cell(painel, 1, 15, posStr, text_color=corMacd,
+         bgcolor=corCard, text_size=getTextSize(), text_halign=text.align_right)
+    table.cell(painel, 0, 16, "Histograma", text_color=corSecundaria,
+         bgcolor=corCard, text_size=getTextSize(), text_halign=text.align_left)
+    table.cell(painel, 1, 16, histStatus, text_color=corHist,
+         bgcolor=corCard, text_size=getTextSize(), text_halign=text.align_right)
+
+    // Alerta de risco
+    table.merge_cells(painel, 0, 17, 1, 17)
+    table.cell(painel, 0, 17, "BEAR SERIAL  ·  " + textoBear,
+         text_color=corBear, bgcolor=corFundo, text_size=size.tiny,
+         text_halign=text.align_left)
+else if barstate.islast
+    table.clear(painel, 0, 0, 1, 17)
 
 // ═══════════════════════════════════════════════
 // 8. ALERTAS TELEGRAM
